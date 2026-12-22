@@ -1,0 +1,1061 @@
+{
+  "entities": {
+    "WorkspaceMeta": {
+      "title": "WorkspaceMeta",
+      "description": "Singleton marker indicating initial administrator bootstrap is complete.",
+      "type": "object",
+      "properties": {
+        "adminInitialized": {
+          "type": "boolean",
+          "description": "True once the first administrator account has been initialized."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was initialized."
+        }
+      },
+      "required": ["adminInitialized", "createdAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "TaskFlow user profile and role record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Unique human-readable account code (e.g. ADM-001, EMP-001).",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full display name of the administrator or employee.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Work email address associated with Firebase Auth.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "description": "Workspace role restricted to admin, team_lead, employee, or intern.",
+          "enum": ["admin", "team_lead", "employee", "intern"]
+        },
+        "department": {
+          "type": "string",
+          "description": "Organizational department.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "designation": {
+          "type": "string",
+          "description": "Job title or designation.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "joiningDate": {
+          "type": "string",
+          "format": "date",
+          "description": "YYYY-MM-DD joining date.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Account activation status.",
+          "enum": ["Active", "Inactive"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of user creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "uid",
+        "employeeId",
+        "name",
+        "email",
+        "role",
+        "department",
+        "designation",
+        "joiningDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Company task assigned by an administrator to an employee.",
+      "type": "object",
+      "properties": {
+        "taskCode": {
+          "type": "string",
+          "description": "Sequential task identifier (e.g. TSK-001).",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Task title.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed task instructions and deliverables.",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "assignedTo": {
+          "type": "string",
+          "description": "Firebase Auth UID of the assigned employee, or empty string if unassigned.",
+          "maxLength": 128
+        },
+        "assignedToName": {
+          "type": "string",
+          "description": "Cached display name of the assigned employee.",
+          "maxLength": 100
+        },
+        "assignedEmployeeCode": {
+          "type": "string",
+          "description": "Cached employee code of the assigned employee.",
+          "maxLength": 32
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who created the task.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "priority": {
+          "type": "string",
+          "description": "Task priority level.",
+          "enum": ["Low", "Medium", "High"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Current execution status.",
+          "enum": ["To Do", "In Progress", "Review", "Blocked", "Completed"]
+        },
+        "startDate": {
+          "type": "string",
+          "format": "date",
+          "description": "YYYY-MM-DD start date.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dueDate": {
+          "type": "string",
+          "format": "date",
+          "description": "YYYY-MM-DD due date.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "progress": {
+          "type": "number",
+          "description": "Completion percentage from 0 to 100."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of task creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last task modification."
+        }
+      },
+      "required": [
+        "taskCode",
+        "title",
+        "description",
+        "assignedTo",
+        "assignedToName",
+        "assignedEmployeeCode",
+        "createdBy",
+        "priority",
+        "status",
+        "startDate",
+        "dueDate",
+        "progress",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaskComment": {
+      "title": "TaskComment",
+      "description": "Progress comment posted on a task by its assigned employee or an administrator.",
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "description": "Parent task document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the comment author.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name of the comment author.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "authorRole": {
+          "type": "string",
+          "description": "Role of the comment author.",
+          "enum": ["admin", "team_lead", "employee", "intern"]
+        },
+        "message": {
+          "type": "string",
+          "description": "Comment body text.",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when comment was created."
+        }
+      },
+      "required": [
+        "taskId",
+        "authorId",
+        "authorName",
+        "authorRole",
+        "message",
+        "createdAt"
+      ]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Task activity notification targeted to a specific recipient user UID.",
+      "type": "object",
+      "properties": {
+        "recipientId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the notification recipient.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskId": {
+          "type": "string",
+          "description": "Related task document ID (or empty string).",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Short notification heading.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "description": "Human-readable notification text.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "type": {
+          "type": "string",
+          "description": "Notification event type.",
+          "enum": ["task_assigned", "task_updated", "task_comment", "status_changed"]
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Whether the recipient has read this notification."
+        },
+        "actorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who triggered the event.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of notification creation."
+        }
+      },
+      "required": [
+        "recipientId",
+        "taskId",
+        "title",
+        "message",
+        "type",
+        "read",
+        "actorId",
+        "createdAt"
+      ]
+    },
+    "TaskActivity": {
+      "title": "TaskActivity",
+      "description": "Immutable audit history entry for task lifecycle actions.",
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "description": "Parent task document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assignedTo": {
+          "type": "string",
+          "description": "Assigned employee UID on the task at event time, or empty string.",
+          "maxLength": 128
+        },
+        "taskOwnerId": {
+          "type": "string",
+          "description": "Administrator UID who owns the task.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the acting user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "description": "Display name of the acting user.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "action": {
+          "type": "string",
+          "description": "Description of the task lifecycle event.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the activity entry."
+        }
+      },
+      "required": [
+        "taskId",
+        "assignedTo",
+        "taskOwnerId",
+        "actorId",
+        "actorName",
+        "action",
+        "createdAt"
+      ]
+    },
+    "DirectoryMember": {
+      "title": "DirectoryMember",
+      "description": "Non-PII workspace member record used to populate meeting participant selectors without exposing email addresses.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Employee or admin code (e.g. EMP-001, ADM-001).",
+          "maxLength": 32
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the workspace member.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "description": "Workspace role restricted to admin, team_lead, employee, or intern.",
+          "enum": ["admin", "team_lead", "employee", "intern"]
+        },
+        "designation": {
+          "type": "string",
+          "description": "Job designation.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "description": "Account activation status.",
+          "enum": ["Active", "Inactive"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of directory sync."
+        }
+      },
+      "required": ["uid", "name", "role", "designation", "status", "updatedAt"]
+    },
+    "Meeting": {
+      "title": "Meeting",
+      "description": "Company meeting with invited participants, live room status, recording status, and MoM status.",
+      "type": "object",
+      "properties": {
+        "meetingCode": {
+          "type": "string",
+          "description": "Unique human-readable meeting identifier (e.g. MTG-1001).",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Meeting title or topic.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "agenda": {
+          "type": "string",
+          "description": "Meeting description and agenda.",
+          "maxLength": 2000
+        },
+        "meetingDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Scheduled meeting date (YYYY-MM-DD).",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Scheduled start time (HH:MM).",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "meetingType": {
+          "type": "string",
+          "description": "Meeting format.",
+          "enum": ["Online", "In-person"]
+        },
+        "meetUrl": {
+          "type": "string",
+          "description": "Google Meet URL (e.g. https://meet.google.com/...) or empty string for in-app room only.",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "description": "Meeting lifecycle status (new meetings start as Upcoming and transition to Ongoing when started).",
+          "enum": ["Upcoming", "Ongoing", "Completed"]
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the meeting creator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "description": "Display name of the meeting creator.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "participantIds": {
+          "type": "array",
+          "description": "Bounded list (max 50) of invited participant Firebase Auth UIDs."
+        },
+        "participantNames": {
+          "type": "array",
+          "description": "Bounded list (max 50) of invited participant display names."
+        },
+        "participantEmployeeIds": {
+          "type": "array",
+          "description": "Bounded list (max 50) of invited participant employee IDs aligned with participantIds."
+        },
+        "activeParticipantIds": {
+          "type": "array",
+          "description": "Bounded list (max 50) of participant UIDs currently inside the meeting room."
+        },
+        "startedAt": {
+          "type": "string",
+          "description": "ISO timestamp when the meeting started, or empty string.",
+          "maxLength": 40
+        },
+        "endedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the meeting completed, or empty string before completion."
+        },
+        "isRecording": {
+          "type": "boolean",
+          "description": "True when meeting audio recording & transcription is active."
+        },
+        "recordingStartedBy": {
+          "type": "string",
+          "description": "UID of participant who started recording, or empty string.",
+          "maxLength": 128
+        },
+        "recordingStartedByName": {
+          "type": "string",
+          "description": "Display name of participant who started recording, or empty string.",
+          "maxLength": 100
+        },
+        "recordingConsentMessage": {
+          "type": "string",
+          "description": "Participant notice shown when recording is active.",
+          "maxLength": 300
+        },
+        "momStatus": {
+          "type": "string",
+          "description": "Minutes of Meeting generation status.",
+          "enum": ["none", "generating", "generated", "unavailable", "error"]
+        },
+        "momError": {
+          "type": "string",
+          "description": "Reason MoM could not be generated, or empty string.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of meeting creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last meeting update."
+        }
+      },
+      "required": [
+        "meetingCode",
+        "title",
+        "agenda",
+        "meetingDate",
+        "startTime",
+        "meetingType",
+        "meetUrl",
+        "status",
+        "createdBy",
+        "createdByName",
+        "participantIds",
+        "participantNames",
+        "participantEmployeeIds",
+        "activeParticipantIds",
+        "startedAt",
+        "endedAt",
+        "isRecording",
+        "recordingStartedBy",
+        "recordingStartedByName",
+        "recordingConsentMessage",
+        "momStatus",
+        "momError",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MeetingParticipant": {
+      "title": "MeetingParticipant",
+      "description": "Invited meeting participant presence and attendance state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Participant Firebase Auth UID matching document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Participant employee ID (e.g. EMP-001).",
+          "maxLength": 32
+        },
+        "name": {
+          "type": "string",
+          "description": "Participant display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "description": "Participant role restricted to admin, team_lead, employee, or intern.",
+          "enum": ["admin", "team_lead", "employee", "intern"]
+        },
+        "designation": {
+          "type": "string",
+          "description": "Participant job designation.",
+          "maxLength": 80
+        },
+        "inRoom": {
+          "type": "boolean",
+          "description": "True if currently inside the meeting room."
+        },
+        "hasJoined": {
+          "type": "boolean",
+          "description": "True if participant has joined at least once."
+        },
+        "joinedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last join, or empty string.",
+          "maxLength": 40
+        },
+        "leftAt": {
+          "type": "string",
+          "description": "ISO timestamp of last leave, or empty string.",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last presence update."
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "role",
+        "designation",
+        "inRoom",
+        "hasJoined",
+        "joinedAt",
+        "leftAt",
+        "updatedAt"
+      ]
+    },
+    "MeetingMessage": {
+      "title": "MeetingMessage",
+      "description": "Real-time chat or system notice inside a meeting room.",
+      "type": "object",
+      "properties": {
+        "meetingId": {
+          "type": "string",
+          "description": "Parent meeting document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the message author.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Display name of the message author.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "senderRole": {
+          "type": "string",
+          "description": "Role of the message author.",
+          "enum": ["admin", "team_lead", "employee", "intern"]
+        },
+        "kind": {
+          "type": "string",
+          "description": "Message kind.",
+          "enum": ["chat", "system"]
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body.",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of message creation."
+        }
+      },
+      "required": ["meetingId", "senderId", "senderName", "senderRole", "kind", "text", "createdAt"]
+    },
+    "MeetingTranscriptSegment": {
+      "title": "MeetingTranscriptSegment",
+      "description": "Transcribed spoken conversation segment captured after recording consent.",
+      "type": "object",
+      "properties": {
+        "meetingId": {
+          "type": "string",
+          "description": "Parent meeting document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "speakerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the speaker who recorded the segment.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "speakerName": {
+          "type": "string",
+          "description": "Display name of the speaker.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "text": {
+          "type": "string",
+          "description": "Speech-to-text transcript text.",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "recordedAt": {
+          "type": "string",
+          "description": "ISO timestamp of segment capture.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "durationSec": {
+          "type": "number",
+          "description": "Audio duration in seconds."
+        },
+        "source": {
+          "type": "string",
+          "description": "Transcription engine identifier.",
+          "enum": ["gemini-3.5-transcribe"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when segment was saved."
+        }
+      },
+      "required": [
+        "meetingId",
+        "speakerId",
+        "speakerName",
+        "text",
+        "recordedAt",
+        "durationSec",
+        "source",
+        "createdAt"
+      ]
+    },
+    "MeetingNote": {
+      "title": "MeetingNote",
+      "description": "Shared structured meeting notes stored in Firestore for a meeting room.",
+      "type": "object",
+      "properties": {
+        "meetingId": {
+          "type": "string",
+          "description": "Parent meeting document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agenda": {
+          "type": "string",
+          "description": "Meeting agenda notes.",
+          "maxLength": 4000
+        },
+        "discussion": {
+          "type": "string",
+          "description": "Discussion notes captured during or after the meeting.",
+          "maxLength": 12000
+        },
+        "decisions": {
+          "type": "string",
+          "description": "Confirmed decisions recorded during the meeting.",
+          "maxLength": 8000
+        },
+        "actionItems": {
+          "type": "string",
+          "description": "Follow-up action items recorded for the meeting.",
+          "maxLength": 8000
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the participant who last saved the notes.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "description": "Display name of the participant who last saved the notes.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last note update."
+        }
+      },
+      "required": [
+        "meetingId",
+        "agenda",
+        "discussion",
+        "decisions",
+        "actionItems",
+        "updatedBy",
+        "updatedByName",
+        "updatedAt"
+      ]
+    },
+    "MeetingMom": {
+      "title": "MeetingMom",
+      "description": "Structured Minutes of Meeting saved in Firestore from transcript and/or meeting notes.",
+      "type": "object",
+      "properties": {
+        "meetingId": {
+          "type": "string",
+          "description": "Parent meeting document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "meetingTitle": {
+          "type": "string",
+          "description": "Meeting title.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "meetingDateTime": {
+          "type": "string",
+          "description": "Formatted meeting date and start time.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "participants": {
+          "type": "array",
+          "description": "List of participant names."
+        },
+        "agenda": {
+          "type": "string",
+          "description": "Meeting agenda.",
+          "maxLength": 4000
+        },
+        "keyDiscussionPoints": {
+          "type": "array",
+          "description": "Key discussion points."
+        },
+        "importantDecisions": {
+          "type": "array",
+          "description": "Confirmed decisions made during the meeting."
+        },
+        "suggestions": {
+          "type": "array",
+          "description": "Suggestions or proposals raised (distinct from finalized decisions)."
+        },
+        "actionItems": {
+          "type": "array",
+          "description": "Structured action items with item, responsiblePerson, and deadline."
+        },
+        "deadlines": {
+          "type": "array",
+          "description": "Deadlines discussed during the meeting."
+        },
+        "nextMeetingDate": {
+          "type": "string",
+          "description": "Next meeting date if discussed, otherwise 'Not discussed'.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "meetingSummary": {
+          "type": "string",
+          "description": "Concise meeting summary.",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "transcriptWordCount": {
+          "type": "number",
+          "description": "Word count of source transcript or notes."
+        },
+        "generatedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who saved or generated the MoM.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "generatedByName": {
+          "type": "string",
+          "description": "Display name of the user who saved or generated the MoM.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when MoM was saved."
+        }
+      },
+      "required": [
+        "meetingId",
+        "meetingTitle",
+        "meetingDateTime",
+        "participants",
+        "agenda",
+        "keyDiscussionPoints",
+        "importantDecisions",
+        "suggestions",
+        "actionItems",
+        "deadlines",
+        "nextMeetingDate",
+        "meetingSummary",
+        "transcriptWordCount",
+        "generatedByUid",
+        "generatedByName",
+        "generatedAt"
+      ]
+    },
+    "MeetingSignal": {
+      "title": "MeetingSignal",
+      "description": "WebRTC SDP offer/answer, ICE candidate, and call control signal scoped to active meeting participants.",
+      "type": "object",
+      "properties": {
+        "meetingId": {
+          "type": "string",
+          "description": "Parent meeting document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Sender Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientId": {
+          "type": "string",
+          "description": "Recipient Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "callId": {
+          "type": "string",
+          "description": "Deterministic peer-pair call identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "description": "WebRTC signal message type.",
+          "enum": ["offer", "answer", "ice-candidate", "hangup", "reject", "busy"]
+        },
+        "payload": {
+          "type": "object",
+          "description": "Validated SDP, ICE candidate, or hangup payload."
+        },
+        "seq": {
+          "type": "number",
+          "description": "Monotonic per-peer sequence number."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of signal creation."
+        }
+      },
+      "required": [
+        "meetingId",
+        "senderId",
+        "recipientId",
+        "callId",
+        "type",
+        "payload",
+        "seq",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMeta" },
+      "description": "Workspace initialization lock document (`workspace`)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles and RBAC role records keyed by Firebase Auth UID."
+    },
+    "/directory/{userId}": {
+      "schema": { "$ref": "#/entities/DirectoryMember" },
+      "description": "Non-PII active member directory for meeting participant selection."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Company tasks created by administrators and assigned to employees."
+    },
+    "/tasks/{taskId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/TaskComment" },
+      "description": "Subcollection of task progress comments."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Per-user real-time notifications."
+    },
+    "/taskActivities/{activityId}": {
+      "schema": { "$ref": "#/entities/TaskActivity" },
+      "description": "Immutable task audit trail records."
+    },
+    "/meetings/{meetingId}": {
+      "schema": { "$ref": "#/entities/Meeting" },
+      "description": "Company meetings with participant access control, room state, and MoM lifecycle."
+    },
+    "/meetings/{meetingId}/participants/{participantUid}": {
+      "schema": { "$ref": "#/entities/MeetingParticipant" },
+      "description": "Live room presence and attendance records for invited participants."
+    },
+    "/meetings/{meetingId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/MeetingMessage" },
+      "description": "Real-time meeting room chat and recording notification messages."
+    },
+    "/meetings/{meetingId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/MeetingNote" },
+      "description": "Shared structured meeting notes stored in Firestore."
+    },
+    "/meetings/{meetingId}/transcripts/{segmentId}": {
+      "schema": { "$ref": "#/entities/MeetingTranscriptSegment" },
+      "description": "Immutable speech-to-text transcript segments recorded during the meeting."
+    },
+    "/meetings/{meetingId}/mom/{momId}": {
+      "schema": { "$ref": "#/entities/MeetingMom" },
+      "description": "Minutes of Meeting saved in Firestore for review and PDF export."
+    },
+    "/meetings/{meetingId}/signals/{signalId}": {
+      "schema": { "$ref": "#/entities/MeetingSignal" },
+      "description": "Scoped WebRTC peer signaling messages for active meeting participants."
+    }
+  }
+}

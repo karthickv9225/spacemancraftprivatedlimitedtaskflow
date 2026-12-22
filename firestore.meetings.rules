@@ -1,0 +1,646 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function parentMeetingExists(meetingId) {
+      return exists(/databases/$(database)/documents/meetings/$(meetingId));
+    }
+
+    function parentMeeting(meetingId) {
+      return get(/databases/$(database)/documents/meetings/$(meetingId)).data;
+    }
+
+    function isValidMeeting(data) {
+      return data.keys().hasAll([
+          'meetingCode', 'title', 'agenda', 'meetingDate', 'startTime', 'meetingType', 'meetUrl',
+          'status', 'createdBy', 'createdByName', 'participantIds', 'participantNames',
+          'participantEmployeeIds', 'activeParticipantIds', 'startedAt', 'endedAt', 'isRecording',
+          'recordingStartedBy', 'recordingStartedByName', 'recordingConsentMessage',
+          'momStatus', 'momError', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'meetingCode', 'title', 'agenda', 'meetingDate', 'startTime', 'meetingType', 'meetUrl',
+          'status', 'createdBy', 'createdByName', 'participantIds', 'participantNames',
+          'participantEmployeeIds', 'activeParticipantIds', 'startedAt', 'endedAt', 'isRecording',
+          'recordingStartedBy', 'recordingStartedByName', 'recordingConsentMessage',
+          'momStatus', 'momError', 'createdAt', 'updatedAt'
+        ])
+        && data.meetingCode is string && data.meetingCode.size() >= 1 && data.meetingCode.size() <= 32
+        && data.meetingCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.agenda is string && data.agenda.size() <= 2000
+        && data.meetingDate is string && data.meetingDate.size() == 10
+        && data.meetingDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.startTime is string && data.startTime.size() == 5
+        && data.startTime.matches('^\\d{2}:\\d{2}$')
+        && data.meetingType in ['Online', 'In-person']
+        && data.meetUrl is string && data.meetUrl.size() <= 500
+        && (data.meetUrl == '' || data.meetUrl.matches('^https?://.+'))
+        && data.status in ['Upcoming', 'Ongoing', 'Completed']
+        && data.createdBy is string && isValidId(data.createdBy)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 100
+        && data.participantIds is list && data.participantIds.size() >= 1 && data.participantIds.size() <= 50
+        && data.participantIds[0] is string && data.createdBy in data.participantIds
+        && data.participantNames is list && data.participantNames.size() >= 1 && data.participantNames.size() <= 50
+        && data.participantNames[0] is string
+        && data.participantIds.size() == data.participantNames.size()
+        && data.participantEmployeeIds is list
+        && data.participantEmployeeIds.size() >= 1
+        && data.participantEmployeeIds.size() <= 50
+        && data.participantEmployeeIds[0] is string
+        && data.participantEmployeeIds.size() == data.participantIds.size()
+        && data.activeParticipantIds is list && data.activeParticipantIds.size() <= 50
+        && (data.activeParticipantIds.size() == 0 || data.activeParticipantIds[0] is string)
+        && data.startedAt is string && data.startedAt.size() <= 40
+        && (
+          (data.endedAt is string && data.endedAt.size() <= 40)
+          || data.endedAt is timestamp
+        )
+        && data.isRecording is bool
+        && data.recordingStartedBy is string && data.recordingStartedBy.size() <= 128
+        && (data.recordingStartedBy == '' || isValidId(data.recordingStartedBy))
+        && data.recordingStartedByName is string && data.recordingStartedByName.size() <= 100
+        && data.recordingConsentMessage is string && data.recordingConsentMessage.size() <= 300
+        && data.momStatus in ['none', 'generating', 'generated', 'unavailable', 'error']
+        && data.momError is string && data.momError.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function canUpdateMeeting() {
+      return (
+        // Action 1: Organizer edits scheduled details & invited roster before completion
+        (
+          existing().createdBy == request.auth.uid
+          && existing().status != 'Completed'
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'agenda', 'meetingDate', 'startTime', 'meetingType', 'meetUrl',
+            'participantIds', 'participantNames', 'participantEmployeeIds', 'updatedAt'
+          ])
+        )
+        // Action 2: Invited participant joins meeting room (may only add self to activeParticipantIds)
+        || (
+          request.auth.uid in existing().participantIds
+          && existing().status != 'Completed'
+          && incoming().status == 'Ongoing'
+          && request.auth.uid in incoming().activeParticipantIds
+          && incoming().activeParticipantIds.hasAll(existing().activeParticipantIds)
+          && (
+            (
+              !(request.auth.uid in existing().activeParticipantIds)
+              && incoming().activeParticipantIds.size() == existing().activeParticipantIds.size() + 1
+            )
+            || (
+              request.auth.uid in existing().activeParticipantIds
+              && incoming().activeParticipantIds.size() == existing().activeParticipantIds.size()
+            )
+          )
+          && (
+            (existing().startedAt == '' && incoming().startedAt != '')
+            || (existing().startedAt != '' && incoming().startedAt == existing().startedAt)
+          )
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'activeParticipantIds', 'status', 'startedAt', 'updatedAt'
+          ])
+        )
+        // Action 3: Active participant leaves meeting room (may only remove self; auto-completes when last active participant leaves)
+        || (
+          request.auth.uid in existing().participantIds
+          && request.auth.uid in existing().activeParticipantIds
+          && existing().status != 'Completed'
+          && !(request.auth.uid in incoming().activeParticipantIds)
+          && incoming().activeParticipantIds.size() == existing().activeParticipantIds.size() - 1
+          && (
+            (
+              incoming().activeParticipantIds.size() > 0
+              && existing().activeParticipantIds.hasAll(incoming().activeParticipantIds)
+              && incoming().status == 'Ongoing'
+              && incoming().endedAt == existing().endedAt
+              && (
+                (
+                  existing().recordingStartedBy == request.auth.uid
+                  && incoming().isRecording == false
+                  && incoming().recordingStartedBy == ''
+                  && incoming().recordingStartedByName == ''
+                  && incoming().recordingConsentMessage == ''
+                )
+                || (
+                  existing().recordingStartedBy != request.auth.uid
+                  && incoming().isRecording == existing().isRecording
+                  && incoming().recordingStartedBy == existing().recordingStartedBy
+                  && incoming().recordingStartedByName == existing().recordingStartedByName
+                  && incoming().recordingConsentMessage == existing().recordingConsentMessage
+                )
+              )
+            )
+            || (
+              incoming().activeParticipantIds.size() == 0
+              && existing().activeParticipantIds.size() == 1
+              && incoming().status == 'Completed'
+              && (
+                (incoming().endedAt is timestamp && incoming().endedAt == request.time)
+                || (incoming().endedAt is string && incoming().endedAt != '')
+              )
+              && incoming().isRecording == false
+              && incoming().recordingStartedBy == ''
+              && incoming().recordingStartedByName == ''
+              && incoming().recordingConsentMessage == ''
+            )
+          )
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'activeParticipantIds', 'status', 'endedAt', 'isRecording',
+            'recordingStartedBy', 'recordingStartedByName', 'recordingConsentMessage', 'updatedAt'
+          ])
+        )
+        // Action 4: Active participant in room starts recording (with consent notice) or authorized starter/organizer stops recording
+        || (
+          request.auth.uid in existing().participantIds
+          && request.auth.uid in existing().activeParticipantIds
+          && existing().status != 'Completed'
+          && (
+            (
+              existing().isRecording == false
+              && incoming().isRecording == true
+              && incoming().recordingStartedBy == request.auth.uid
+              && incoming().recordingStartedByName.size() >= 1
+              && incoming().recordingConsentMessage.size() >= 10
+            )
+            || (
+              existing().isRecording == true
+              && incoming().isRecording == false
+              && (
+                existing().createdBy == request.auth.uid
+                || existing().recordingStartedBy == request.auth.uid
+              )
+              && incoming().recordingStartedBy == ''
+              && incoming().recordingStartedByName == ''
+              && incoming().recordingConsentMessage == ''
+            )
+          )
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'isRecording', 'recordingStartedBy', 'recordingStartedByName', 'recordingConsentMessage', 'updatedAt'
+          ])
+        )
+        // Action 5: Organizer or active participant explicitly ends meeting
+        || (
+          (
+            existing().createdBy == request.auth.uid
+            || request.auth.uid in existing().activeParticipantIds
+          )
+          && existing().status != 'Completed'
+          && incoming().status == 'Completed'
+          && incoming().activeParticipantIds.size() == 0
+          && (
+            (incoming().endedAt is timestamp && incoming().endedAt == request.time)
+            || (incoming().endedAt is string && incoming().endedAt != '')
+          )
+          && incoming().isRecording == false
+          && incoming().recordingStartedBy == ''
+          && incoming().recordingStartedByName == ''
+          && incoming().recordingConsentMessage == ''
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'activeParticipantIds', 'endedAt', 'isRecording',
+            'recordingStartedBy', 'recordingStartedByName', 'recordingConsentMessage', 'updatedAt'
+          ])
+        )
+        // Action 6: Invited participant updates MoM generation status
+        || (
+          request.auth.uid in existing().participantIds
+          && incoming().diff(existing()).affectedKeys().hasOnly(['momStatus', 'momError', 'updatedAt'])
+        )
+      );
+    }
+
+    function isValidMeetingParticipant(data, participantUid) {
+      return data.keys().hasAll([
+          'uid', 'name', 'role', 'designation', 'inRoom', 'hasJoined', 'joinedAt', 'leftAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'employeeId', 'name', 'role', 'designation', 'inRoom', 'hasJoined', 'joinedAt', 'leftAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == participantUid && isValidId(data.uid)
+        && (
+          !('employeeId' in data)
+          || (data.employeeId is string && data.employeeId.size() <= 32)
+        )
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.role in ['admin', 'employee', 'intern', 'team_lead']
+        && data.designation is string && data.designation.size() <= 80
+        && data.inRoom is bool
+        && data.hasJoined is bool
+        && data.joinedAt is string && data.joinedAt.size() <= 40
+        && data.leftAt is string && data.leftAt.size() <= 40
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMeetingMessage(data, meetingId) {
+      return data.keys().hasAll([
+          'meetingId', 'senderId', 'senderName', 'senderRole', 'kind', 'text', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'meetingId', 'senderId', 'senderName', 'senderRole', 'kind', 'text', 'createdAt'
+        ])
+        && data.meetingId is string && data.meetingId == meetingId && isValidId(data.meetingId)
+        && data.senderId is string && data.senderId == request.auth.uid && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100
+        && data.senderRole in ['admin', 'employee', 'intern', 'team_lead']
+        && data.kind in ['chat', 'system']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMeetingNote(data, meetingId) {
+      return data.keys().hasAll([
+          'meetingId', 'agenda', 'discussion', 'decisions', 'actionItems',
+          'updatedBy', 'updatedByName', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'meetingId', 'agenda', 'discussion', 'decisions', 'actionItems',
+          'updatedBy', 'updatedByName', 'updatedAt'
+        ])
+        && data.meetingId is string && data.meetingId == meetingId && isValidId(data.meetingId)
+        && data.agenda is string && data.agenda.size() <= 4000
+        && data.discussion is string && data.discussion.size() <= 12000
+        && data.decisions is string && data.decisions.size() <= 8000
+        && data.actionItems is string && data.actionItems.size() <= 8000
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy)
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMeetingMom(data, meetingId) {
+      return data.keys().hasAll([
+          'meetingId', 'meetingTitle', 'meetingDateTime', 'participants', 'agenda',
+          'keyDiscussionPoints', 'importantDecisions', 'suggestions', 'actionItems',
+          'deadlines', 'nextMeetingDate', 'meetingSummary', 'transcriptWordCount',
+          'generatedByUid', 'generatedByName', 'generatedAt'
+        ])
+        && data.keys().hasOnly([
+          'meetingId', 'meetingTitle', 'meetingDateTime', 'participants', 'agenda',
+          'keyDiscussionPoints', 'importantDecisions', 'suggestions', 'actionItems',
+          'deadlines', 'nextMeetingDate', 'meetingSummary', 'transcriptWordCount',
+          'generatedByUid', 'generatedByName', 'generatedAt'
+        ])
+        && data.meetingId is string && data.meetingId == meetingId && isValidId(data.meetingId)
+        && data.meetingTitle is string && data.meetingTitle.size() >= 1 && data.meetingTitle.size() <= 160
+        && data.meetingDateTime is string && data.meetingDateTime.size() >= 1 && data.meetingDateTime.size() <= 120
+        && data.participants is list && data.participants.size() <= 50
+        && data.agenda is string && data.agenda.size() <= 4000
+        && data.keyDiscussionPoints is list && data.keyDiscussionPoints.size() <= 50
+        && data.importantDecisions is list && data.importantDecisions.size() <= 50
+        && data.suggestions is list && data.suggestions.size() <= 50
+        && data.actionItems is list && data.actionItems.size() <= 50
+        && data.deadlines is list && data.deadlines.size() <= 50
+        && data.nextMeetingDate is string && data.nextMeetingDate.size() >= 1 && data.nextMeetingDate.size() <= 200
+        && data.meetingSummary is string && data.meetingSummary.size() >= 1 && data.meetingSummary.size() <= 4000
+        && (data.transcriptWordCount is int || data.transcriptWordCount is float)
+        && data.transcriptWordCount >= 0 && data.transcriptWordCount <= 1000000
+        && data.generatedByUid is string && data.generatedByUid == request.auth.uid && isValidId(data.generatedByUid)
+        && data.generatedByName is string && data.generatedByName.size() >= 1 && data.generatedByName.size() <= 100
+        && data.generatedAt is timestamp;
+    }
+
+    function isValidSignalPayload(data) {
+      return data.payload is map
+        && (
+          (
+            data.type in ['offer', 'answer']
+            && data.payload.keys().hasAll(['type', 'sdp'])
+            && data.payload.keys().hasOnly(['type', 'sdp'])
+            && data.payload.type == data.type
+            && data.payload.sdp is string
+            && data.payload.sdp.size() >= 1
+            && data.payload.sdp.size() <= 32768
+          )
+          || (
+            data.type == 'ice-candidate'
+            && data.payload.keys().hasAll(['candidate', 'sdpMid', 'sdpMLineIndex'])
+            && data.payload.keys().hasOnly(['candidate', 'sdpMid', 'sdpMLineIndex'])
+            && data.payload.candidate is string
+            && data.payload.candidate.size() <= 2048
+            && data.payload.sdpMid is string
+            && data.payload.sdpMid.size() <= 64
+            && (data.payload.sdpMLineIndex is int || data.payload.sdpMLineIndex is float)
+            && data.payload.sdpMLineIndex >= -1
+            && data.payload.sdpMLineIndex <= 32
+          )
+          || (
+            data.type in ['hangup', 'reject', 'busy']
+            && data.payload.keys().hasAll(['reason'])
+            && data.payload.keys().hasOnly(['reason'])
+            && data.payload.reason is string
+            && data.payload.reason.size() <= 200
+          )
+        );
+    }
+
+    function isValidMeetingSignal(data, meetingId) {
+      return data.keys().hasAll([
+          'meetingId', 'senderId', 'recipientId', 'callId', 'type', 'payload', 'seq', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'meetingId', 'senderId', 'recipientId', 'callId', 'type', 'payload', 'seq', 'createdAt'
+        ])
+        && data.meetingId is string && data.meetingId == meetingId && isValidId(data.meetingId)
+        && data.senderId is string && data.senderId == request.auth.uid && isValidId(data.senderId)
+        && data.recipientId is string && isValidId(data.recipientId) && data.recipientId != data.senderId
+        && data.callId is string && isValidId(data.callId)
+        && data.type in ['offer', 'answer', 'ice-candidate', 'hangup', 'reject', 'busy']
+        && isValidSignalPayload(data)
+        && data.seq is int && data.seq >= 0 && data.seq <= 1000000
+        && data.createdAt is timestamp;
+    }
+
+    // Meetings Collection in the (default) database (scoped strictly to authenticated organizers & invited participants)
+    match /meetings/{meetingId} {
+      allow get: if isSignedIn()
+        && isValidId(meetingId)
+        && request.auth.uid in existing().participantIds;
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participantIds;
+
+      allow create: if isSignedIn()
+        && isValidId(meetingId)
+        && isValidMeeting(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().status == 'Upcoming'
+        && incoming().activeParticipantIds.size() == 0
+        && incoming().startedAt == ''
+        && incoming().endedAt == ''
+        && incoming().isRecording == false
+        && incoming().recordingStartedBy == ''
+        && incoming().recordingStartedByName == ''
+        && incoming().recordingConsentMessage == ''
+        && incoming().momStatus == 'none'
+        && incoming().momError == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(meetingId)
+        && isValidMeeting(incoming())
+        && incoming().meetingCode == existing().meetingCode
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdByName == existing().createdByName
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && canUpdateMeeting();
+
+      allow delete: if isSignedIn()
+        && isValidId(meetingId)
+        && existing().createdBy == request.auth.uid;
+
+      // Subcollection: Invited Participant Room Presence
+      match /participants/{participantUid} {
+        allow get: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(participantUid)
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow list: if isSignedIn()
+          && isValidId(meetingId)
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow create: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(participantUid)
+          && isValidMeetingParticipant(incoming(), participantUid)
+          && incoming().updatedAt == request.time
+          && parentMeetingExists(meetingId)
+          && parentMeeting(meetingId).status != 'Completed'
+          && participantUid in parentMeeting(meetingId).participantIds
+          && (
+            (
+              isOwner(participantUid)
+              && request.auth.uid in parentMeeting(meetingId).participantIds
+            )
+            || (
+              parentMeeting(meetingId).createdBy == request.auth.uid
+              && incoming().inRoom == false
+              && incoming().hasJoined == false
+              && incoming().joinedAt == ''
+              && incoming().leftAt == ''
+            )
+          );
+
+        allow update: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(participantUid)
+          && isValidMeetingParticipant(incoming(), participantUid)
+          && incoming().uid == existing().uid
+          && incoming().name == existing().name
+          && incoming().role == existing().role
+          && incoming().designation == existing().designation
+          && (!('employeeId' in existing()) || !('employeeId' in incoming()) || incoming().employeeId == existing().employeeId)
+          && incoming().updatedAt == request.time
+          && parentMeetingExists(meetingId)
+          && parentMeeting(meetingId).status != 'Completed'
+          && (
+            (
+              isOwner(participantUid)
+              && request.auth.uid in parentMeeting(meetingId).participantIds
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'inRoom', 'hasJoined', 'joinedAt', 'leftAt', 'updatedAt'
+              ])
+            )
+            || (
+              parentMeeting(meetingId).createdBy == request.auth.uid
+              && incoming().inRoom == false
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'inRoom', 'leftAt', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(participantUid)
+          && parentMeetingExists(meetingId)
+          && parentMeeting(meetingId).createdBy == request.auth.uid;
+      }
+
+      // Subcollection: Real-Time Room Messages
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(messageId)
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow list: if isSignedIn()
+          && isValidId(meetingId)
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow create: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(messageId)
+          && isValidMeetingMessage(incoming(), meetingId)
+          && incoming().createdAt == request.time
+          && parentMeetingExists(meetingId)
+          && parentMeeting(meetingId).status != 'Completed'
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow update: if false;
+
+        allow delete: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(messageId)
+          && parentMeetingExists(meetingId)
+          && parentMeeting(meetingId).createdBy == request.auth.uid;
+      }
+
+      // Subcollection: Shared Meeting Notes & Transcript Notes
+      match /notes/{noteId} {
+        allow get: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(noteId)
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow list: if isSignedIn()
+          && isValidId(meetingId)
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow create, update: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(noteId)
+          && isValidMeetingNote(incoming(), meetingId)
+          && incoming().updatedAt == request.time
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow delete: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(noteId)
+          && parentMeetingExists(meetingId)
+          && parentMeeting(meetingId).createdBy == request.auth.uid;
+      }
+
+      // Subcollection: Speech-to-Text Transcript Segments
+      match /transcripts/{segmentId} {
+        allow get: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(segmentId)
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow list: if isSignedIn()
+          && isValidId(meetingId)
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow create, update: if false;
+
+        allow delete: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(segmentId)
+          && parentMeetingExists(meetingId)
+          && parentMeeting(meetingId).createdBy == request.auth.uid;
+      }
+
+      // Subcollection: Saved Minutes of Meeting (MoM)
+      match /mom/{momId} {
+        allow get: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(momId)
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow list: if isSignedIn()
+          && isValidId(meetingId)
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow create, update: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(momId)
+          && isValidMeetingMom(incoming(), meetingId)
+          && incoming().generatedAt == request.time
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow delete: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(momId)
+          && parentMeetingExists(meetingId)
+          && parentMeeting(meetingId).createdBy == request.auth.uid;
+      }
+
+      // Subcollection: WebRTC Two-Person Call Signaling
+      match /signals/{signalId} {
+        allow get: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(signalId)
+          && parentMeetingExists(meetingId)
+          && (
+            existing().recipientId == request.auth.uid
+            || existing().senderId == request.auth.uid
+          )
+          && request.auth.uid in parentMeeting(meetingId).participantIds;
+
+        allow list: if isSignedIn()
+          && isValidId(meetingId)
+          && parentMeetingExists(meetingId)
+          && request.auth.uid in parentMeeting(meetingId).participantIds
+          && (
+            resource.data.recipientId == request.auth.uid
+            || resource.data.senderId == request.auth.uid
+          );
+
+        allow create: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(signalId)
+          && isValidMeetingSignal(incoming(), meetingId)
+          && incoming().createdAt == request.time
+          && parentMeetingExists(meetingId)
+          && parentMeeting(meetingId).status != 'Completed'
+          && request.auth.uid in parentMeeting(meetingId).participantIds
+          && request.auth.uid in parentMeeting(meetingId).activeParticipantIds
+          && incoming().recipientId in parentMeeting(meetingId).participantIds
+          && incoming().recipientId in parentMeeting(meetingId).activeParticipantIds;
+
+        allow update: if false;
+
+        allow delete: if isSignedIn()
+          && isValidId(meetingId)
+          && isValidId(signalId)
+          && parentMeetingExists(meetingId)
+          && (
+            existing().recipientId == request.auth.uid
+            || existing().senderId == request.auth.uid
+            || parentMeeting(meetingId).createdBy == request.auth.uid
+          );
+      }
+    }
+  }
+}

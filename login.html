@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In — Spaceman TaskFlow</title>
+    <meta name="description" content="Sign in to Spaceman TaskFlow as an Administrator or Employee." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="module" src="/js/auth.js"></script>
+  </head>
+  <body data-page="login">
+    <div class="login-layout">
+      <section class="login-brand-panel" aria-label="Workspace Overview">
+        <div>
+          <div class="brand-lockup">
+            <span class="brand-mark" aria-hidden="true">
+              <img src="/assets/aistudio/image_84dc6ed5.png" alt="Spaceman TaskFlow" class="brand-logo" />
+            </span>
+            <span>Spaceman TaskFlow</span>
+          </div>
+
+          <div class="login-hero-copy">
+            <h1>Company task operations made clear and accountable.</h1>
+            <p>
+              Manage employee workloads, assign deadlines, monitor delivery statuses, and track real-time task progress in one clean workspace.
+            </p>
+            <ul class="login-capabilities">
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Separate Admin and Employee dashboards with server-enforced permissions.</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Persistent Cloud Firestore storage with real-time sync and Firebase Authentication.</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Starts completely empty with zero sample records until created.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <aside class="security-disclaimer-banner" role="note">
+          <strong>Role-Based Access Control</strong>
+          Employee accounts are provisioned exclusively by an Administrator. Public Admin self-registration is disabled once the workspace is initialized.
+        </aside>
+      </section>
+
+      <main class="login-form-panel">
+        <div class="login-card">
+          <div class="login-card-header">
+            <h2 id="login-card-title">Sign in to Spaceman TaskFlow</h2>
+            <p id="login-card-subtitle">Enter your email and password to access your dashboard.</p>
+          </div>
+
+          <div id="auth-status-banner" class="form-info-box hidden" role="status"></div>
+
+          <form id="login-form" novalidate>
+            <div id="login-error" class="form-error-box hidden" role="alert"></div>
+
+            <div class="form-group">
+              <label class="form-label" for="login-email">Email Address<span class="required-mark">*</span></label>
+              <input type="email" id="login-email" class="form-control" autocomplete="username" placeholder="name@company.com" required />
+            </div>
+
+            <div class="form-group">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <label class="form-label" for="login-password">Password<span class="required-mark">*</span></label>
+                <button type="button" id="forgot-password-link" class="table-link-btn" style="font-size: 0.8125rem; font-weight: 500;">
+                  Forgot password?
+                </button>
+              </div>
+              <div class="password-input-wrap">
+                <input type="password" id="login-password" class="form-control" autocomplete="current-password" placeholder="Enter your password" required />
+                <button type="button" id="toggle-password-btn" class="password-toggle-btn" aria-label="Show password">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px;">
+              Sign In
+            </button>
+          </form>
+
+          <div id="forgot-password-section" class="hidden">
+            <form id="forgot-password-form" novalidate>
+              <div id="forgot-error" class="form-error-box hidden" role="alert"></div>
+              <div id="forgot-success" class="form-info-box hidden" role="status"></div>
+
+              <div class="form-group">
+                <label class="form-label" for="forgot-email">Work Email<span class="required-mark">*</span></label>
+                <input type="email" id="forgot-email" class="form-control" autocomplete="email" placeholder="name@company.com" required />
+                <span class="form-hint">We will send a password reset link to your registered email address.</span>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px;">
+                Send Reset Link
+              </button>
+
+              <button type="button" id="back-to-login-btn" class="btn btn-secondary" style="width: 100%; margin-top: 10px;">
+                Back to Sign In
+              </button>
+            </form>
+          </div>
+
+          <div id="setup-admin-section" class="hidden">
+            <form id="setup-admin-form" novalidate>
+              <div id="setup-error" class="form-error-box hidden" role="alert"></div>
+
+              <div class="form-group">
+                <label class="form-label" for="setup-name">Administrator Name<span class="required-mark">*</span></label>
+                <input type="text" id="setup-name" class="form-control" placeholder="e.g. Alex Morgan" required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="setup-email">Work Email<span class="required-mark">*</span></label>
+                <input type="email" id="setup-email" class="form-control" placeholder="admin@company.com" required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="setup-password">Password<span class="required-mark">*</span></label>
+                <input type="password" id="setup-password" class="form-control" placeholder="Minimum 6 characters" required />
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px;">
+                Create Admin Account
+              </button>
+            </form>
+          </div>
+
+          <div class="mobile-security-note" role="note">
+            <strong>Access Note:</strong> Employee accounts are created by your Administrator. Sessions are protected by Firebase Authentication and Firestore security rules.
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

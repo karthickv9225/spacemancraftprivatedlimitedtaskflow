@@ -1,0 +1,13 @@
+{
+  "projectId": "taskflow-bae15",
+  "appId": "1:406842563074:web:2e6f34f47c6868bf25a51b",
+  "apiKey": "AIzaSyDH5_HOErGXJpnuzfdQgY2Y5ZhognwUV2I",
+  "authDomain": "taskflow-bae15.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-companytaskmanag-66405f19-412e-48ef-bd71-a14973f3ae68",
+  "meetingsDatabaseId": "(default)",
+  "storageBucket": "taskflow-bae15.firebasestorage.app",
+  "messagingSenderId": "406842563074",
+  "measurementId": "",
+  "oAuthClientId": "406842563074-1qlqrfn4ejk23jvrvfruo3iorjkcd2sn.apps.googleusercontent.com",
+  "recaptchaSiteKey": ""
+}
